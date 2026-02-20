@@ -1,21 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>CAN Dashboard</title>
-    <link rel="stylesheet" href="style.css">
-</head>
 <body>
     <h1>CAN Dashboard</h1>
+	<h3>MITM Control</h3>
+	<div id="mitmControls">
+    		<button data-mode="normal">Normal</button>
+    		<button data-mode="modify_speed">Modify Speed</button>
+    		<button data-mode="drop_brake">Drop Brake</button>
+    		<button data-mode="delay">Delay</button>
+    		<button data-mode="replay">Replay</button>
+	</div>
 
     <div class="gauges">
-        <div class="gauge">
+        <div class="gauge gauge-circle">
             <h2>Speed (km/h)</h2>
+            <div class="dial">
+                <div class="needle" id="speedNeedle"></div>
+                <div class="center-dot"></div>
+            </div>
             <div class="value" id="speedValue">0</div>
         </div>
 
-        <div class="gauge">
+        <div class="gauge gauge-circle">
             <h2>RPM</h2>
+            <div class="dial">
+                <div class="needle" id="rpmNeedle"></div>
+                <div class="center-dot"></div>
+            </div>
             <div class="value" id="rpmValue">0</div>
         </div>
 
@@ -30,6 +39,17 @@
         </div>
     </div>
 
+    <hr>
+
+    <h2>CAN Injector</h2>
+    <div id="injector">
+        <label>ID (hex): <input type="text" id="injId" value="100"></label>
+        <label>Data (hex bytes, e.g. 01 02 FF): <input type="text" id="injData" value="64"></label>
+        <button id="injSend">Send</button>
+    </div>
+
+    <h2>CAN Log</h2>
+    <pre id="logArea"></pre>
+
     <script src="script.js"></script>
 </body>
-</html>

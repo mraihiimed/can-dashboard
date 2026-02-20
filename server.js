@@ -1,14 +1,14 @@
 // server.js
-const express = require('express');
-const http = require('http');
-const WebSocket = require('ws');
-const can = require('socketcan');
+const express = require("express");
+const http = require("http");
+const WebSocket = require("ws");
+const can = require("socketcan");
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
-app.use(express.static('public'));
+app.use(express.static("public"));
 
 // -------------------------
 // GLOBAL STATE
@@ -21,7 +21,7 @@ let state = {
 };
 
 // -------------------------
-// BROADCAST FUNCTION
+// BROADCAST FUNCTIONS
 // -------------------------
 function broadcast(data) {
     const json = JSON.stringify(data);
@@ -32,14 +32,18 @@ function broadcast(data) {
     });
 }
 
+function logToClients(text) {
+    broadcast({ type: "log", text });
+}
+
 // -------------------------
-// CAN RX CHANNEL
+// CAN RX CHANNEL (from gateway on vcan1)
 // -------------------------
 let rx;
 try {
-    rx = can.createRawChannel("vcan0", true);
+    rx = can.createRawChannel("vcan1", true);
     rx.start();
-    console.log("RX: Listening on vcan0");
+    console.log("RX: Listening on vcan1");
 } catch (err) {
     console.error("RX ERROR:", err);
 }
@@ -55,11 +59,17 @@ if (rx) {
         if (id === 0x103) state.fuel = d[0];
 
         broadcast({ type: "update", state });
+
+        logToClients(
+            `RX id=0x${id.toString(16)} data=${Array.from(d)
+                .map(b => b.toString(16).padStart(2, "0"))
+                .join(" ")}`
+        );
     });
 }
 
 // -------------------------
-// CAN TX SIMULATOR
+// CAN TX SIMULATOR (to gateway on vcan0)
 // -------------------------
 let tx;
 try {
@@ -92,11 +102,19 @@ function simulate() {
 
     // send CAN frames
     tx.send({ id: 0x100, ext: false, data: Buffer.from([state.speed]) });
-    tx.send({ id: 0x101, ext: false, data: Buffer.from([state.rpm & 0xff, (state.rpm >> 8) & 0xff]) });
+    tx.send({
+        id: 0x101,
+        ext: false,
+        data: Buffer.from([state.rpm & 0xff, (state.rpm >> 8) & 0xff])
+    });
     tx.send({ id: 0x102, ext: false, data: Buffer.from([state.temp]) });
     tx.send({ id: 0x103, ext: false, data: Buffer.from([Math.round(state.fuel)]) });
 
     broadcast({ type: "update", state });
+
+    logToClients(
+        `SIM speed=${state.speed} rpm=${state.rpm} temp=${state.temp} fuel=${state.fuel.toFixed(1)}`
+    );
 }
 
 setInterval(simulate, 100);
@@ -107,6 +125,38 @@ setInterval(simulate, 100);
 wss.on("connection", ws => {
     console.log("Client connected");
     ws.send(JSON.stringify({ type: "init", state }));
+
+    ws.on("message", msgStr => {
+        let msg;
+        try {
+            msg = JSON.parse(msgStr);
+        } catch {
+            return;
+        }
+
+        if (msg.type === "inject" && tx) {
+            const id = parseInt(msg.id, 16);
+            if (Number.isNaN(id)) return;
+
+            const bytes = msg.data
+                .split(/\s+/)
+                .filter(Boolean)
+                .map(h => parseInt(h, 16) & 0xff);
+
+            const frame = {
+                id,
+                ext: false,
+                data: Buffer.from(bytes)
+            };
+
+            tx.send(frame);
+            logToClients(
+                `INJECT id=0x${id.toString(16)} data=${bytes
+                    .map(b => b.toString(16).padStart(2, "0"))
+                    .join(" ")}`
+            );
+        }
+    });
 });
 
 // -------------------------
