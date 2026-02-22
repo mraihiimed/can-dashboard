@@ -31,7 +31,7 @@
     transform: translate(-50%, -50%);
 }
 
-#injector {
+.injector {
     margin: 10px auto;
     display: flex;
     justify-content: center;
@@ -39,14 +39,14 @@
     flex-wrap: wrap;
 }
 
-#injector input {
+.injector input {
     background: #222;
     color: #eee;
     border: 1px solid #555;
     padding: 4px 6px;
 }
 
-#injector button {
+.injector button {
     padding: 4px 10px;
     background: #444;
     color: #eee;
@@ -54,11 +54,11 @@
     cursor: pointer;
 }
 
-#injector button:hover {
+.injector button:hover {
     background: #666;
 }
 
-#logArea {
+.logArea {
     max-width: 800px;
     margin: 10px auto 30px;
     text-align: left;
@@ -69,3 +69,18 @@
     overflow-y: auto;
     font-size: 12px;
 }
+
+/* FIXED: fuzzControls uses an ID, not a class */
+#fuzzControls button {
+    margin: 5px;
+    padding: 8px 12px;
+    background: #444;
+    color: #eee;
+    border: 1px solid #666;
+    cursor: pointer;
+}
+
+#fuzzControls button:hover {
+    background: #666;
+}
+

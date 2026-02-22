@@ -85,3 +85,14 @@ injSendEl.addEventListener("click", () => {
 
     logLine(`[INJECT] ID=${idHex} DATA=${dataHex}`);
 });
+
+// FUZZING CONTROL
+document.getElementById("fuzzStart").addEventListener("click", () => {
+    ws.send(JSON.stringify({ type: "fuzz_start" }));
+    logLine("[FUZZ] Start command sent");
+});
+
+document.getElementById("fuzzStop").addEventListener("click", () => {
+    ws.send(JSON.stringify({ type: "fuzz_stop" }));
+    logLine("[FUZZ] Stop command sent");
+});

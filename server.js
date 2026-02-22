@@ -157,6 +157,27 @@ wss.on("connection", ws => {
             );
         }
     });
+ws.on("message", msgStr => {
+    let msg;
+    try {
+        msg = JSON.parse(msgStr);
+    } catch {
+        return;
+    }
+
+    // existing INJECT logic here…
+
+    // ADD FUZZING COMMANDS HERE
+    if (msg.type === "fuzz_start") {
+        startFuzzing();
+        logToClients("[FUZZ] Started");
+    }
+
+    if (msg.type === "fuzz_stop") {
+        stopFuzzing();
+        logToClients("[FUZZ] Stopped");
+    }
+});
 });
 
 // -------------------------
@@ -166,3 +187,38 @@ const PORT = 3000;
 server.listen(PORT, () => {
     console.log(`Dashboard running at http://localhost:${PORT}`);
 });
+// ------------------------
+// START FUZZING
+// ------------------------
+let fuzzing = false;
+let fuzzInterval = null;
+
+function startFuzzing() {
+    if (fuzzing) return;
+    fuzzing = true;
+
+    fuzzInterval = setInterval(() => {
+        const id = Math.floor(Math.random() * 0x7FF);
+        const len = Math.floor(Math.random() * 8) + 1;
+        const data = Buffer.alloc(len);
+
+        for (let i = 0; i < len; i++) {
+            data[i] = Math.floor(Math.random() * 256);
+        }
+
+        tx.send({ id, ext: false, data });
+
+        logToClients(
+            `FUZZ id=0x${id.toString(16)} data=${Array.from(data)
+                .map(b => b.toString(16).padStart(2, "0"))
+                .join(" ")}`
+        );
+    }, 50);
+}
+
+function stopFuzzing() {
+    fuzzing = false;
+    if (fuzzInterval) clearInterval(fuzzInterval);
+    fuzzInterval = null;
+}
+

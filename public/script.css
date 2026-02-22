@@ -20,3 +20,15 @@ ws.onmessage = event => {
         updateUI(msg.state);
     }
 };
+ws.on("message", msgStr => {
+    if (msg.type === "fuzz_start") {
+    startFuzzing();
+    logToClients("[FUZZ] Started");
+    }
+}
+ws.on("message", msgStr => {
+    if (msg.type === "fuzz_stop") {
+    stopFuzzing();
+    logToClients("[FUZZ] Stopped");
+    }
+}
